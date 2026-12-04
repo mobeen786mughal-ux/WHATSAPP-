@@ -16,11 +16,11 @@ android {
 
     defaultConfig {
         applicationId = "com.ZMGH.chat_app"
-        // Yahan minSdk 23 kar diya gaya hai Firebase ke liye
-        minSdk = 23 
+        minSdk = 23 // Firebase ke liye 23 zaroori hai
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        multiDexEnabled = true // App crash hone se bachane ke liye
     }
 
     buildTypes {
