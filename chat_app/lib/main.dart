@@ -5,8 +5,23 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(); // Firebase Start
-  runApp(const WhatsAppClone());
+  try {
+    await Firebase.initializeApp();
+    print("Firebase Connected!");
+    runApp(const WhatsAppClone());
+  } catch (e) {
+    // Agar Firebase connect nahi hua toh error screen par dikhega
+    runApp(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Text("Firebase Error: $e", style: const TextStyle(color: Colors.red, fontSize: 16)),
+          ),
+        ),
+      ),
+    ));
+  }
 }
 
 class WhatsAppClone extends StatefulWidget {
@@ -17,7 +32,6 @@ class WhatsAppClone extends StatefulWidget {
 }
 
 class _WhatsAppCloneState extends State<WhatsAppClone> {
-  // App start hote hi user ko login karna hai
   @override
   void initState() {
     super.initState();
@@ -45,7 +59,6 @@ class _WhatsAppCloneState extends State<WhatsAppClone> {
           foregroundColor: Color(0xFFE9EDEF),
         ),
       ),
-      // Agar user login hai toh Home khulega, warna loading
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snapshot) {
@@ -62,7 +75,6 @@ class _WhatsAppCloneState extends State<WhatsAppClone> {
   }
 }
 
-// ---------------- CHAT LIST SCREEN ----------------
 class ChatListScreen extends StatelessWidget {
   const ChatListScreen({super.key});
 
@@ -75,7 +87,6 @@ class ChatListScreen extends StatelessWidget {
       ),
       body: ListView(
         children: [
-          // Yeh dummy chat hai jo "Global Room" kholega
           ListTile(
             leading: const CircleAvatar(
               backgroundColor: Colors.grey,
@@ -93,7 +104,6 @@ class ChatListScreen extends StatelessWidget {
   }
 }
 
-// ---------------- ASLI CHAT SCREEN ----------------
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 
@@ -106,7 +116,6 @@ class _ChatScreenState extends State<ChatScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final User? currentUser = FirebaseAuth.instance.currentUser;
 
-  // Message Send karne ka function
   void sendMessage() async {
     if (_messageController.text.trim().isEmpty) return;
     
@@ -134,13 +143,11 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Column(
         children: [
-          // Messages ki list jo database se aayegi
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: _firestore.collection('messages').orderBy('timestamp', descending: false).snapshots(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-                
                 var messages = snapshot.data!.docs;
 
                 return ListView.builder(
@@ -169,8 +176,6 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
-          
-          // Message type karne ka box
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             color: const Color(0xFF202C33),
@@ -183,10 +188,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     decoration: InputDecoration(
                       hintText: 'Type a message...',
                       hintStyle: const TextStyle(color: Color(0xFF8696A0)),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(30),
-                        borderSide: BorderSide.none,
-                      ),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
                       filled: true,
                       fillColor: const Color(0xFF2A3942),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
