@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "410673221816",
+    "project_id": "whatsapp-clone-b354b",
+    "storage_bucket": "whatsapp-clone-b354b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:410673221816:android:469a77c9a961e36485244d",
+        "android_client_info": {
+          "package_name": "com.ZMGH.chat_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB8YRbQiDVECPjr8dmHJ5mBJX3MeppoCVc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
