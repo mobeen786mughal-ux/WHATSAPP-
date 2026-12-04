@@ -19,7 +19,8 @@ class WhatsAppClone extends StatelessWidget {
           backgroundColor: Color(0xFF202C33), // WhatsApp Header
           foregroundColor: Color(0xFFE9EDEF),
         ),
-        tabBarTheme: const TabBarTheme(
+        // Yahan TabBarTheme ki jagah TabBarThemeData kar diya gaya hai
+        tabBarTheme: const TabBarThemeData(
           labelColor: Color(0xFF00A884), // WhatsApp Green
           unselectedLabelColor: Color(0xFF8696A0),
           indicatorColor: Color(0xFF00A884),
