@@ -1,11 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(); // Firebase Start
   runApp(const WhatsAppClone());
 }
 
-class WhatsAppClone extends StatelessWidget {
+class WhatsAppClone extends StatefulWidget {
   const WhatsAppClone({super.key});
+
+  @override
+  State<WhatsAppClone> createState() => _WhatsAppCloneState();
+}
+
+class _WhatsAppCloneState extends State<WhatsAppClone> {
+  // App start hote hi user ko login karna hai
+  @override
+  void initState() {
+    super.initState();
+    _signInAnonymously();
+  }
+
+  Future<void> _signInAnonymously() async {
+    try {
+      await FirebaseAuth.instance.signInAnonymously();
+    } catch (e) {
+      print("Login Error: $e");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -14,142 +39,171 @@ class WhatsAppClone extends StatelessWidget {
       title: 'WhatsApp Clone',
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0B141A), // WhatsApp Dark BG
+        scaffoldBackgroundColor: const Color(0xFF0B141A),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF202C33), // WhatsApp Header
+          backgroundColor: Color(0xFF202C33),
           foregroundColor: Color(0xFFE9EDEF),
         ),
-        // Yahan TabBarTheme ki jagah TabBarThemeData kar diya gaya hai
-        tabBarTheme: const TabBarThemeData(
-          labelColor: Color(0xFF00A884), // WhatsApp Green
-          unselectedLabelColor: Color(0xFF8696A0),
-          indicatorColor: Color(0xFF00A884),
-        ),
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: Color(0xFF00A884),
-          foregroundColor: Colors.black,
-        ),
       ),
-      home: const HomeScreen(),
-    );
-  }
-}
-
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text(
-            'WhatsApp',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF00A884)),
-          ),
-          actions: const [
-            Icon(Icons.camera_alt_outlined),
-            SizedBox(width: 20),
-            Icon(Icons.more_vert),
-            SizedBox(width: 10),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Chats'),
-              Tab(text: 'Status'),
-              Tab(text: 'Calls'),
-            ],
-          ),
-        ),
-        body: const TabBarView(
-          children: [
-            ChatList(),
-            Center(child: Text("Status Screen")),
-            Center(child: Text("Calls Screen")),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () {},
-          child: const Icon(Icons.chat),
-        ),
+      // Agar user login hai toh Home khulega, warna loading
+      home: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          if (snapshot.hasData) {
+            return const ChatListScreen();
+          }
+          return const Scaffold(body: Center(child: Text("Connecting to Firebase...")));
+        },
       ),
     );
   }
 }
 
-class ChatList extends StatelessWidget {
-  const ChatList({super.key});
+// ---------------- CHAT LIST SCREEN ----------------
+class ChatListScreen extends StatelessWidget {
+  const ChatListScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      children: const [
-        ChatTile(name: 'Ali Khan', message: 'Bhai kahan ho?', time: '10:30 AM', unread: 2),
-        ChatTile(name: 'Hamza', message: 'Meeting 5 baje hai.', time: '9:15 AM', unread: 0),
-        ChatTile(name: 'Fatima', message: 'Photo bhej dena.', time: 'Yesterday', unread: 1),
-        ChatTile(name: 'Family Group', message: 'Ammi: Khana kha liya?', time: 'Yesterday', unread: 0),
-        ChatTile(name: 'Office Group', message: 'Boss: Kal chutti hai.', time: 'Yesterday', unread: 5),
-      ],
-    );
-  }
-}
-
-class ChatTile extends StatelessWidget {
-  final String name;
-  final String message;
-  final String time;
-  final int unread;
-
-  const ChatTile({
-    super.key,
-    required this.name,
-    required this.message,
-    required this.time,
-    required this.unread,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: Colors.grey[700],
-        child: Text(name[0], style: const TextStyle(color: Colors.white)),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('WhatsApp', style: TextStyle(color: Color(0xFF00A884), fontWeight: FontWeight.bold)),
+        actions: const [Icon(Icons.camera_alt_outlined), SizedBox(width: 20), Icon(Icons.more_vert), SizedBox(width: 10)],
       ),
-      title: Text(
-        name,
-        style: const TextStyle(color: Color(0xFFE9EDEF), fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(
-        message,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: unread > 0 ? const Color(0xFFE9EDEF) : const Color(0xFF8696A0)),
-      ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      body: ListView(
         children: [
-          Text(
-            time,
-            style: TextStyle(
-              color: unread > 0 ? const Color(0xFF00A884) : const Color(0xFF8696A0),
-              fontSize: 12,
+          // Yeh dummy chat hai jo "Global Room" kholega
+          ListTile(
+            leading: const CircleAvatar(
+              backgroundColor: Colors.grey,
+              child: Icon(Icons.group, color: Colors.white),
+            ),
+            title: const Text('Global Chat Room', style: TextStyle(color: Color(0xFFE9EDEF), fontWeight: FontWeight.w600)),
+            subtitle: const Text('Tap here to chat with everyone', style: TextStyle(color: Color(0xFF8696A0))),
+            onTap: () {
+              Navigator.push(context, MaterialPageRoute(builder: (context) => const ChatScreen()));
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------- ASLI CHAT SCREEN ----------------
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key});
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final TextEditingController _messageController = TextEditingController();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final User? currentUser = FirebaseAuth.instance.currentUser;
+
+  // Message Send karne ka function
+  void sendMessage() async {
+    if (_messageController.text.trim().isEmpty) return;
+    
+    String msg = _messageController.text;
+    _messageController.clear();
+
+    await _firestore.collection('messages').add({
+      'text': msg,
+      'senderId': currentUser?.uid,
+      'timestamp': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Global Room', style: TextStyle(fontSize: 16, color: Color(0xFFE9EDEF))),
+            Text('online', style: TextStyle(fontSize: 12, color: Color(0xFF8696A0))),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          // Messages ki list jo database se aayegi
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: _firestore.collection('messages').orderBy('timestamp', descending: false).snapshots(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                
+                var messages = snapshot.data!.docs;
+
+                return ListView.builder(
+                  itemCount: messages.length,
+                  itemBuilder: (context, index) {
+                    var msgData = messages[index].data() as Map<String, dynamic>;
+                    bool isMe = msgData['senderId'] == currentUser?.uid;
+                    
+                    return Align(
+                      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isMe ? const Color(0xFF005C4B) : const Color(0xFF202C33),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          msgData['text'] ?? '',
+                          style: const TextStyle(color: Colors.white, fontSize: 16),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
             ),
           ),
-          const SizedBox(height: 5),
-          if (unread > 0)
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: const BoxDecoration(
-                color: Color(0xFF00A884),
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                unread.toString(),
-                style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold),
-              ),
+          
+          // Message type karne ka box
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            color: const Color(0xFF202C33),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _messageController,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      hintText: 'Type a message...',
+                      hintStyle: const TextStyle(color: Color(0xFF8696A0)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(30),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFF2A3942),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                CircleAvatar(
+                  backgroundColor: const Color(0xFF00A884),
+                  child: IconButton(
+                    icon: const Icon(Icons.send, color: Colors.white, size: 20),
+                    onPressed: sendMessage,
+                  ),
+                ),
+              ],
             ),
+          ),
         ],
       ),
     );
